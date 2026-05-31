@@ -180,7 +180,7 @@
   "dependencies": {
     "@capacitor/browser": "^8.0.3",
     "@capacitor/ios": "^8.3.4",
-    "@capacitor/keyboard": "8.0.1",
+    "@capacitor/keyboard": "8.0.3",
     "@capacitor/status-bar": "^8.0.2",
     "@capawesome/capacitor-android-edge-to-edge-support": "^8.0.8",
     "@langchain/anthropic": "^1.4.0",
