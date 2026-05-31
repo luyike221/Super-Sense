@@ -79,6 +79,8 @@ import { BodyClass } from '../../../app.constants';
 import { DEFAULT_GLOBAL_CONFIG } from '../../config/default-global-config.const';
 import { Store } from '@ngrx/store';
 import { PlannerActions } from '../../planner/store/planner.actions';
+import { TaskAgentResult } from '../task-agent/task-agent.model';
+import { TaskAgentUiService } from '../task-agent/task-agent-ui.service';
 
 @Component({
   selector: 'add-task-bar',
@@ -122,6 +124,7 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
   private readonly _taskRepeatCfgService = inject(TaskRepeatCfgService);
   private readonly _markdownPasteService = inject(MarkdownPasteService);
   readonly stateService = inject(AddTaskBarStateService);
+  private readonly _taskAgentUi = inject(TaskAgentUiService);
 
   T = T;
 
@@ -273,8 +276,27 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
+    const pending = this._taskAgentUi.pendingApply();
+    if (pending && this.isGlobalBarVariant()) {
+      this.onTaskAgentResult(pending.result);
+      this._taskAgentUi.clearPendingApply();
+      if (pending.autoAdd) {
+        window.setTimeout(() => {
+          void this._autoAddFromTaskAgent();
+        }, 0);
+        return;
+      }
+    }
     if (!this.isDisableAutoFocus()) {
       this.focusInput(true);
+    }
+  }
+
+  private async _autoAddFromTaskAgent(): Promise<void> {
+    this.onTaskSuggestionActivated(null);
+    await this.addTask({ skipAutocompleteGuard: true });
+    if (this.isGlobalBarVariant()) {
+      this.done.emit();
     }
   }
 
@@ -376,13 +398,14 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
   }
 
   // Public methods
-  async addTask(): Promise<void> {
+  async addTask(options?: { skipAutocompleteGuard?: boolean }): Promise<void> {
     if (this._processingAutocompleteSelection || this._isAddingTask) {
       return;
     }
 
     const autocomplete = this.taskAutoCompleteEl();
     if (
+      !options?.skipAutocompleteGuard &&
       autocomplete &&
       autocomplete.isOpen &&
       autocomplete.options &&
@@ -795,6 +818,39 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
           });
         },
       });
+  }
+
+  onTaskAgentResult(result: TaskAgentResult): void {
+    if (result.title) {
+      this.stateService.updateInputTxt(result.title);
+      this.stateService.updateCleanText(result.title);
+    }
+    if (result.startTime) {
+      this.stateService.updateTime(result.startTime);
+    }
+    if (result.estimateMs !== null) {
+      this.stateService.updateEstimate(result.estimateMs);
+    }
+    if (result.tagIds.length > 0) {
+      this.stateService.updateTagIds([
+        ...this.stateService.state().tagIds,
+        ...result.tagIds,
+      ]);
+    }
+    if (result.repeatQuickSetting) {
+      this.stateService.updateRepeatSetting(result.repeatQuickSetting);
+    }
+    if (result.projectId) {
+      const matchedProject = this.projects().find(
+        (p) => p.title.toLowerCase() === result.projectId!.toLowerCase(),
+      );
+      if (matchedProject) {
+        this.stateService.updateProjectId(matchedProject.id);
+      }
+    }
+    if (result.dueDay) {
+      this.stateService.updateDate(result.dueDay, result.startTime);
+    }
   }
 
   private _resetAfterAdd(): void {

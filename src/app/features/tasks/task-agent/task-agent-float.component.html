@@ -1,0 +1,126 @@
+<div class="float-root">
+  @if (isPanelOpen()) {
+    <section
+      class="panel"
+      role="dialog"
+      [attr.aria-label]="T.F.TASK.TASK_AGENT.TITLE | translate"
+      (click)="$event.stopPropagation()"
+      @panelIn
+    >
+      <header class="panel-header">
+        <span class="panel-title">{{ T.F.TASK.TASK_AGENT.TITLE | translate }}</span>
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="closePanel()"
+          [attr.aria-label]="T.F.TASK.TASK_AGENT.CLOSE | translate"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </header>
+
+      <textarea
+        #inputEl
+        class="panel-input"
+        [(ngModel)]="agentInput"
+        [placeholder]="T.F.TASK.TASK_AGENT.PLACEHOLDER | translate"
+        [disabled]="isProcessing()"
+        rows="3"
+        spellcheck="false"
+        (keydown)="onInputKeydown($event)"
+      ></textarea>
+
+      @if (error()) {
+        <p class="panel-error">{{ error() }}</p>
+      }
+
+      @if (preview(); as p) {
+        <div class="preview">
+          <span class="preview-chip">
+            <span class="preview-label">{{ T.F.TASK.TASK_AGENT.PREVIEW_TITLE | translate }}</span>
+            {{ p.title }}
+          </span>
+          @if (p.startTime) {
+            <span class="preview-chip">
+              <span class="preview-label">{{ T.F.TASK.TASK_AGENT.PREVIEW_TIME | translate }}</span>
+              {{ p.startTime }}
+            </span>
+          }
+          @if (p.estimateLabel) {
+            <span class="preview-chip">
+              <span class="preview-label">{{
+                T.F.TASK.TASK_AGENT.PREVIEW_ESTIMATE | translate
+              }}</span>
+              {{ p.estimateLabel }}
+            </span>
+          }
+          @if (p.repeatLabel) {
+            <span class="preview-chip">
+              <span class="preview-label">{{ T.F.TASK.TASK_AGENT.PREVIEW_REPEAT | translate }}</span>
+              {{ p.repeatLabel }}
+            </span>
+          }
+          @if (p.priorityLabel) {
+            <span class="preview-chip">
+              <span class="preview-label">{{
+                T.F.TASK.TASK_AGENT.PREVIEW_PRIORITY | translate
+              }}</span>
+              {{ p.priorityLabel }}
+            </span>
+          }
+          @if (p.projectId) {
+            <span class="preview-chip">
+              <span class="preview-label">{{
+                T.F.TASK.TASK_AGENT.PREVIEW_PROJECT | translate
+              }}</span>
+              {{ p.projectId }}
+            </span>
+          }
+          @if (p.dueDay) {
+            <span class="preview-chip">
+              <span class="preview-label">{{ T.F.TASK.TASK_AGENT.PREVIEW_DUE | translate }}</span>
+              {{ p.dueDay }}
+            </span>
+          }
+        </div>
+      }
+
+      <div class="panel-actions">
+        @if (preview()) {
+          <button
+            type="button"
+            class="btn-primary"
+            (click)="applyToAddTaskBar()"
+          >
+            {{ T.F.TASK.TASK_AGENT.ADD_TASK | translate }}
+          </button>
+        }
+        <button
+          type="button"
+          class="btn-secondary"
+          [class.btn-secondary-only]="!preview()"
+          (click)="parseInput()"
+          [disabled]="isProcessing() || !agentInput().trim()"
+        >
+          @if (isProcessing()) {
+            <mat-spinner diameter="18"></mat-spinner>
+          } @else {
+            {{ T.F.TASK.TASK_AGENT.PARSE | translate }}
+          }
+        </button>
+      </div>
+    </section>
+  }
+
+  <button
+    type="button"
+    class="fab"
+    (click)="togglePanel()"
+    [matTooltip]="T.F.TASK.TASK_AGENT.FAB_TOOLTIP | translate"
+    matTooltipPosition="left"
+    [attr.aria-expanded]="isPanelOpen()"
+    [attr.aria-label]="T.F.TASK.TASK_AGENT.FAB_TOOLTIP | translate"
+  >
+    <mat-icon>{{ isPanelOpen() ? 'close' : 'auto_awesome' }}</mat-icon>
+  </button>
+</div>

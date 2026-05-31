@@ -78,6 +78,7 @@ import { KeyboardLayoutService } from './core/keyboard-layout/keyboard-layout.se
 import { setKeyboardLayoutService } from './util/check-key-combo';
 import { OnboardingPresetSelectionComponent } from './features/onboarding/onboarding-preset-selection.component';
 import { OnboardingHintComponent } from './features/onboarding/onboarding-hint.component';
+import { TaskAgentFloatComponent } from './features/tasks/task-agent/task-agent-float.component';
 import { OnboardingHintService } from './features/onboarding/onboarding-hint.service';
 import { MaterialIconsLoaderService } from './ui/material-icons-loader.service';
 import { BrowserTitleService } from './core/browser-title/browser-title.service';
@@ -135,6 +136,7 @@ export const getBackgroundImageBlur = (context: WorkContextThemeSource): number 
     MobileBottomNavComponent,
     OnboardingPresetSelectionComponent,
     OnboardingHintComponent,
+    TaskAgentFloatComponent,
   ],
 })
 export class AppComponent implements OnDestroy, AfterViewInit {

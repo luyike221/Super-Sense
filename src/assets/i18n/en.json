@@ -1594,6 +1594,27 @@
       "TOOLTIP_CREATE": "Create tag folder"
     },
     "TASK": {
+      "TASK_AGENT": {
+        "FAB_TOOLTIP": "AI quick add",
+        "TITLE": "AI task",
+        "PLACEHOLDER": "Describe a task in plain language, e.g. Read 10 minutes every day at 9am",
+        "PARSE": "Parse",
+        "APPLY_TO_BAR": "Add task",
+        "ADD_TASK": "Add task",
+        "CLOSE": "Close",
+        "NOT_CONFIGURED": "Configure AI API key in settings first",
+        "SUCCESS": "Parsed: {{title}}",
+        "PREVIEW_TITLE": "Title",
+        "PREVIEW_TIME": "Time",
+        "PREVIEW_ESTIMATE": "Estimate",
+        "PREVIEW_REPEAT": "Repeat",
+        "PREVIEW_PRIORITY": "Priority",
+        "PREVIEW_PROJECT": "Project",
+        "PREVIEW_DUE": "Due",
+        "PRIORITY_IMPORTANT": "Important",
+        "PRIORITY_URGENT": "Urgent",
+        "ERR_PARSE": "Could not parse. Try rephrasing."
+      },
       "ADD_TASK_BAR": {
         "ADD_EXISTING_TASK": "Add existing task \"{{taskTitle}}\"",
         "CREATE_NEW_TAGS": "Create new tags",

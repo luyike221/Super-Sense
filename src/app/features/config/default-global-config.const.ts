@@ -6,6 +6,7 @@ import {
 
 import { TaskReminderOptionId } from '../tasks/task.model';
 import { GlobalConfigState } from './global-config.model';
+import { getEnvOptional } from '../../util/env';
 
 const minute = 60 * 1000;
 const defaultTaskNotesTemplate = `**How can I best achieve it now?**
@@ -257,5 +258,11 @@ export const DEFAULT_GLOBAL_CONFIG: GlobalConfigState = {
       tenantId: 'common',
       syncFolderPath: 'Super Productivity',
     },
+  },
+  taskAgent: {
+    isEnabled: true,
+    apiKey: getEnvOptional('DEEPSEEK_API_KEY') || '',
+    baseUrl: 'https://api.deepseek.com',
+    model: 'deepseek-v4-flash',
   },
 } as const;

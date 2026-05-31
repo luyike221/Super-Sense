@@ -89,6 +89,10 @@
   <onboarding-hint></onboarding-hint>
 }
 
+@if (!layoutService.isShowAddTaskBar() && !isShowFocusOverlay()) {
+  <task-agent-float [hasMobileBottomNav]="isShowMobileButtonNav()"></task-agent-float>
+}
+
 <!-- Background context menu -->
 @if (routeWrapper) {
   <context-menu

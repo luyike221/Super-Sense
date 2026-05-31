@@ -76,6 +76,13 @@ export type ShortSyntaxConfig = Readonly<{
   urlBehavior?: 'keep' | 'extract' | 'keep-and-attach';
 }>;
 
+export type TaskAgentConfig = Readonly<{
+  isEnabled: boolean;
+  apiKey: string;
+  baseUrl: string;
+  model?: string;
+}>;
+
 export type TimeTrackingConfig = Readonly<{
   defaultEstimate?: number | null;
   defaultEstimateSubTasks?: number | null;
@@ -325,6 +332,7 @@ export type GlobalConfigState = Readonly<{
 
   sync: SyncConfig;
   dailySummaryNote?: DailySummaryNote;
+  taskAgent?: TaskAgentConfig;
 }>;
 
 export type GlobalConfigSectionKey = keyof GlobalConfigState | 'EMPTY';
