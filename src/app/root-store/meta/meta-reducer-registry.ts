@@ -14,6 +14,7 @@ import { sectionSharedMetaReducer } from './task-shared-meta-reducers/section-sh
 import { issueProviderSharedMetaReducer } from './task-shared-meta-reducers/issue-provider-shared.reducer';
 import { taskRepeatCfgSharedMetaReducer } from './task-shared-meta-reducers/task-repeat-cfg-shared.reducer';
 import { plannerSharedMetaReducer } from './task-shared-meta-reducers/planner-shared.reducer';
+import { projectPlanningSharedMetaReducer } from './task-shared-meta-reducers/project-planning-shared.reducer';
 import { shortSyntaxSharedMetaReducer } from './task-shared-meta-reducers/short-syntax-shared.reducer';
 import { lwwUpdateMetaReducer } from './task-shared-meta-reducers/lww-update.meta-reducer';
 import { actionLoggerReducer } from './action-logger.reducer';
@@ -123,6 +124,7 @@ export const META_REDUCERS: MetaReducer[] = [
   // ═══════════════════════════════════════════════════════════════════════════
   // PHASE 6: PLANNER SYNCHRONIZATION (Must run AFTER scheduling)
   // ═══════════════════════════════════════════════════════════════════════════
+  projectPlanningSharedMetaReducer, // 项目内规划沙箱（先于全局 planner 同步）
   plannerSharedMetaReducer, // Syncs planner days with task.dueDay and TODAY_TAG
 
   // ═══════════════════════════════════════════════════════════════════════════

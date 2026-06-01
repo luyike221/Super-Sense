@@ -1,6 +1,7 @@
 import { IssueProviderKey } from '../issue/issue.model';
 import { EntityState } from '@ngrx/entity';
 import { TaskAttachment } from './task-attachment/task-attachment.model';
+import { TaskPlanningScope } from './task-planning-scope.model';
 // Import the unified Task type from plugin-api
 import { Task as PluginTask } from '@super-productivity/plugin-api';
 
@@ -90,6 +91,12 @@ export interface TaskCopy
   timeSpentOnDay: TimeSpentOnDay;
 
   // Additional app-specific fields
+
+  /**
+   * 规划范围：`project` = 项目内规划沙箱；`global` 或未设置 = 全局执行。
+   * 项目沙箱任务不参与 Today / 全局 Planner / 全局 Schedule。
+   */
+  planningScope?: TaskPlanningScope;
 
   /**
    * Scheduled time as Unix timestamp (ms). For tasks scheduled with a specific time.

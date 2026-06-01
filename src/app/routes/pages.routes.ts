@@ -9,3 +9,6 @@ export { HabitPageComponent } from '../pages/habit-page/habit-page.component';
 export { DonatePageComponent } from '../pages/donate-page/donate-page.component';
 export { ContrastTestComponent } from '../pages/contrast-test/contrast-test.component';
 export { PluginIndexComponent } from '../plugins/ui/plugin-index/plugin-index.component';
+export { ProjectLayoutComponent } from '../pages/project-layout/project-layout.component';
+export { ProjectPlannerPageComponent } from '../pages/project-planner-page/project-planner-page.component';
+export { ProjectSchedulePageComponent } from '../pages/project-schedule-page/project-schedule-page.component';

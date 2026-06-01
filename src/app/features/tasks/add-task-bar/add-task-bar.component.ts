@@ -79,6 +79,8 @@ import { BodyClass } from '../../../app.constants';
 import { DEFAULT_GLOBAL_CONFIG } from '../../config/default-global-config.const';
 import { Store } from '@ngrx/store';
 import { PlannerActions } from '../../planner/store/planner.actions';
+import { ProjectPlanningActions } from '../../project-planning/store/project-planning.actions';
+import { TaskPlanningScope } from '../task-planning-scope.model';
 import { TaskAgentResult } from '../task-agent/task-agent.model';
 import { TaskAgentUiService } from '../task-agent/task-agent-ui.service';
 
@@ -313,6 +315,16 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
       this.stateService.updateProjectId(additionalProjectId);
       return;
     }
+    // 优先从 URL 解析项目 ID（例如 /project/:id/planner）
+    // 这解决了在项目 Planner 页面时 workContext 被设为 TODAY 的问题
+    const urlProjectId = _getProjectIdFromUrl(location.pathname);
+    if (
+      urlProjectId &&
+      this._projectService.listSortedForUI().some((p) => p.id === urlProjectId)
+    ) {
+      this.stateService.updateProjectId(urlProjectId);
+      return;
+    }
     this.defaultProject$
       .pipe(first(), takeUntilDestroyed(this._destroyRef))
       .subscribe((defaultProject) => {
@@ -441,9 +453,16 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
       }
 
       const additionalFields = this.additionalFields();
+      const workContext = await this._workContextService.activeWorkContext$
+        .pipe(first())
+        .toPromise();
       const taskData: Partial<TaskCopy> = {
         ...additionalFields,
         projectId: state.projectId,
+        ...(workContext?.type === WorkContextType.PROJECT &&
+        !additionalFields?.planningScope
+          ? { planningScope: TaskPlanningScope.Project }
+          : {}),
         tagIds: additionalFields?.tagIds
           ? unique([...finalTagIds, ...additionalFields.tagIds])
           : finalTagIds,
@@ -493,6 +512,16 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
         this.isAddToBottom(),
       );
 
+      // 当来自 planner 的 inline add（仅日期无时间，且非定时重复）时，将任务正式排入该天
+      // 否则任务只对 today 可见（通过 computeOrderedTaskIdsForToday 自动发现 dueDay）
+      const isTimedRepeatTask =
+        !!state.repeatQuickSetting &&
+        state.repeatQuickSetting !== 'CUSTOM' &&
+        !!state.time;
+      if (this.planForDay() && !isTimedRepeatTask && !state.time) {
+        await this._planTaskForCurrentDay(taskId);
+      }
+
       // Resolve remind option once for both scheduleTask and repeat config paths
       const resolvedRemindOption =
         state.remindOption ??
@@ -502,10 +531,6 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
       // Skip scheduleTask for timed repeat tasks — the addRepeatCfgToTaskUpdateTask$
       // effect already handles scheduling via scheduleTaskWithTime, so calling both
       // would cause double-scheduling.
-      const isTimedRepeatTask =
-        !!state.repeatQuickSetting &&
-        state.repeatQuickSetting !== 'CUSTOM' &&
-        !!state.time;
       if (taskData.dueWithTime && !isTimedRepeatTask) {
         this._taskService
           .getByIdOnce$(taskId)
@@ -768,6 +793,25 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
       return;
     }
 
+    const workContext = await this._workContextService.activeWorkContext$
+      .pipe(first())
+      .toPromise();
+
+    if (
+      workContext?.type === WorkContextType.PROJECT ||
+      task.planningScope === TaskPlanningScope.Project
+    ) {
+      this._store.dispatch(
+        ProjectPlanningActions.planTaskForDay({
+          task,
+          projectId: workContext?.id ?? task.projectId,
+          day: planForDay,
+          isAddToTop: !this.isAddToBottom(),
+        }),
+      );
+      return;
+    }
+
     this._store.dispatch(
       PlannerActions.planTaskForDay({
         task,
@@ -913,3 +957,10 @@ export class AddTaskBarComponent implements AfterViewInit, OnInit, OnDestroy {
     this.isScheduleDialogOpen.set(isOpen);
   }
 }
+
+/** 从 URL pathname 中解析项目 ID（/project/:id/...） */
+const _getProjectIdFromUrl = (pathname: string): string | null => {
+  const segments = pathname.split('/');
+  const idx = segments.indexOf('project');
+  return idx >= 0 && segments[idx + 1] ? segments[idx + 1] : null;
+};

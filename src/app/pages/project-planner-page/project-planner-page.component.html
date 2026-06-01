@@ -1,0 +1,86 @@
+<div class="planner-toolbar">
+  <mat-icon>calendar_today</mat-icon>
+  <span class="title">{{ T.MH.PLANNER | translate }}</span>
+</div>
+
+<div
+  class="planner-scroll"
+  cdkDropListGroup
+>
+  @for (day of days(); track day.dayDate) {
+  <div
+    class="day-column"
+    [attr.data-day]="day.dayDate"
+  >
+    <!-- 日期头部 -->
+    <div
+      class="day-header"
+      [class.is-today]="day.isToday"
+    >
+      @if (day.isToday) {
+      <mat-icon>wb_sunny</mat-icon>
+      }
+      <span>{{ day.dayDate | localeDate: 'EEE' }}</span>
+      <span class="date-num">{{ day.dayDate | localeDate: 'd' }}</span>
+    </div>
+
+    <!-- 任务列表（可拖放） -->
+    <div
+      class="day-tasks"
+      cdkDropList
+      [cdkDropListData]="day.dayDate"
+      (cdkDropListDropped)="moveTaskToDay($event.item.data, day.dayDate)"
+    >
+      @for (task of day.tasks; track task.id) {
+      <div
+        class="task-item"
+        [class.is-done]="task.isDone"
+        cdkDrag
+        [cdkDragData]="task"
+      >
+        <mat-icon class="drag-handle" cdkDragHandle>drag_indicator</mat-icon>
+        <span>{{ task.title }}</span>
+      </div>
+      }
+    </div>
+
+    <!-- 添加任务按钮 -->
+    <div class="day-add">
+      @if (addingForDay === day.dayDate) {
+      <div class="day-add-form">
+        <input
+          matInput
+          [(ngModel)]="newTaskTitle"
+          placeholder="任务标题..."
+          (keydown.enter)="addTask(day.dayDate)"
+          (keydown.escape)="cancelAddTask()"
+          autofocus
+        />
+        <button
+          mat-icon-button
+          (click)="addTask(day.dayDate)"
+          [matTooltip]="T.G.ADD | translate"
+        >
+          <mat-icon>check</mat-icon>
+        </button>
+        <button
+          mat-icon-button
+          (click)="cancelAddTask()"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      } @else {
+      <button
+        mat-button
+        class="add-btn"
+        (click)="startAddTask(day.dayDate)"
+      >
+        <mat-icon>add</mat-icon>
+        {{ T.G.ADD | translate }}
+      </button>
+      }
+    </div>
+  </div>
+  }
+</div>

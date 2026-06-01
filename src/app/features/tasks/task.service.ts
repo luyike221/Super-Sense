@@ -17,6 +17,7 @@ import {
   TaskState,
   TaskWithSubTasks,
 } from './task.model';
+import { TaskPlanningScope } from './task-planning-scope.model';
 import { select, Store } from '@ngrx/store';
 import {
   addSubTask,
@@ -105,6 +106,7 @@ import { TaskFocusService } from './task-focus.service';
 import { DeletedTaskIssueSidecarService } from '../issue/two-way-sync/deleted-task-issue-sidecar.service';
 import { TimeBlockDeleteSidecarService } from '../calendar-integration/time-block/time-block-delete-sidecar.service';
 import { getDeadlineAutoPlanFields } from './util/get-deadline-auto-plan-fields';
+import { ProjectPlanningActions } from '../project-planning/store/project-planning.actions';
 
 @Injectable({
   providedIn: 'root',
@@ -1305,6 +1307,12 @@ export class TaskService {
     }
   }
 
+  promoteProjectTaskToGlobal(taskId: string, planForDay?: string): void {
+    this._store.dispatch(
+      ProjectPlanningActions.promoteTaskToGlobal({ taskId, planForDay }),
+    );
+  }
+
   createNewTaskWithDefaults({
     title,
     id,
@@ -1340,6 +1348,12 @@ export class TaskService {
           ? [workContextId]
           : [],
 
+      ...(workContextType === WorkContextType.PROJECT &&
+      !additional.parentId &&
+      !('planningScope' in additional)
+        ? { planningScope: TaskPlanningScope.Project }
+        : {}),
+
       ...(workContextId === TODAY_TAG.id &&
       !additional.parentId &&
       !additional.dueWithTime &&
@@ -1369,6 +1383,14 @@ export class TaskService {
         workContextType === WorkContextType.PROJECT
           ? workContextId
           : this._globalConfigService.cfg()?.tasks?.defaultProjectId || INBOX_PROJECT.id;
+    }
+
+    // 子任务继承父任务的规划范围
+    if (d1.parentId && !('planningScope' in additional)) {
+      const parent = this._taskEntities()[d1.parentId];
+      if (parent?.planningScope) {
+        d1.planningScope = parent.planningScope;
+      }
     }
 
     // Validate that we have a valid task before returning

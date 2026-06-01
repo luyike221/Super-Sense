@@ -5,6 +5,7 @@ import {
   effect,
   ElementRef,
   inject,
+  input,
   signal,
   viewChildren,
 } from '@angular/core';
@@ -39,6 +40,11 @@ export class PlannerPlanViewComponent {
   private _store = inject(Store);
   private _destroyRef = inject(DestroyRef);
   private _elRef = inject(ElementRef);
+
+  // 可选输入：项目内 planner 传入过滤后的 days，全局 planner 不传
+  readonly days = input<PlannerDay[] | null>(null);
+  // 可选输入：附加到新建任务的字段（如 projectId），用于项目内 planner
+  readonly additionalTaskFields = input<Partial<{ projectId: string }>>();
 
   overdue$ = this._store.select(selectUndoneOverdue);
   overdueDeadlines$ = this._store.select(selectUndoneOverdueDeadlineTasks);

@@ -19,6 +19,7 @@ import { TaskRepeatCfg } from '../../task-repeat-cfg/task-repeat-cfg.model';
 import { getDateTimeFromClockString } from '../../../util/get-date-time-from-clock-string';
 import { isValidSplitTime } from '../../../util/is-valid-split-time';
 import { devError } from '../../../util/dev-error';
+import { isGlobalExecutionTask } from '../../tasks/task-planning-scope.util';
 import { getTimeLeftForTask } from '../../../util/get-time-left-for-task';
 import { getDbDateStr } from '../../../util/get-db-date-str';
 import { ScheduleCalendarMapEntry } from '../../schedule/schedule.model';
@@ -59,6 +60,9 @@ export const selectAllTasksDueToday = createSelector(
     const allDueIds = new Set(allDue.map((t) => t.id));
 
     for (const task of activeTasks) {
+      if (!isGlobalExecutionTask(task)) {
+        continue;
+      }
       const id = task.id;
       if (allDueIds.has(id)) continue;
 
@@ -182,7 +186,7 @@ const getPlannerDay = (
       : plannerState.days[dayDate] || [];
   const normalTasks = tIds
     .map((id) => taskMap.get(id) as TaskCopy)
-    .filter((t) => !!t)
+    .filter((t) => !!t && isGlobalExecutionTask(t))
     // Filter out tasks with dueDay in future if it is Today's column
     .filter((t) => !isTodayI || !t.dueDay || t.dueDay <= todayStr);
 

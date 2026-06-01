@@ -11,6 +11,7 @@ import {
 import { taskAdapter } from './task.adapter';
 import { devError } from '../../../util/dev-error';
 import { isDBDateStr } from '../../../util/get-db-date-str';
+import { isGlobalExecutionTask } from '../task-planning-scope.util';
 import { TODAY_TAG } from '../../tag/tag.const';
 import { IssueProvider, isPluginIssueProvider } from '../../issue/issue.model';
 import {
@@ -782,7 +783,8 @@ export const selectAllUndoneTasksWithDueDay = createSelector(
   selectAllTasksInActiveProjects,
   (tasks): TaskWithDueDay[] => {
     const tasksWithDueDay = tasks.filter(
-      (t): t is TaskWithDueDay => !!t.dueDay && !t.isDone,
+      (t): t is TaskWithDueDay =>
+        !!t.dueDay && !t.isDone && isGlobalExecutionTask(t),
     );
     // Sort by dueDay (YYYY-MM-DD format is lexicographically sortable)
     return tasksWithDueDay.sort((a, b) => a.dueDay.localeCompare(b.dueDay));

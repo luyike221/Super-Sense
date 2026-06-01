@@ -13,6 +13,7 @@ import { CONFIG } from './CONFIG';
 import { lazySetInterval } from './shared-with-frontend/lazy-set-interval';
 import { initIndicator } from './indicator';
 import { quitApp, showOrFocus } from './various-shared';
+import { attachRendererConsoleToTerminal } from './attach-renderer-console-to-terminal';
 import { closeWinAndQuit, createWindow } from './main-window';
 import { IdleTimeHandler } from './idle-time-handler';
 import { destroyTaskWidget } from './task-widget/task-widget';
@@ -504,6 +505,10 @@ export const startApp = (): void => {
       quitApp,
       customUrl,
     });
+
+    if (IS_DEV) {
+      attachRendererConsoleToTerminal(mainWin.webContents, 'main');
+    }
 
     initPluginOAuth(mainWin);
 

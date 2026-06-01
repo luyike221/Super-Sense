@@ -1,6 +1,7 @@
 import { WorkContext, WorkContextType } from '../../work-context/work-context.model';
 import { Dictionary, EntityState } from '@ngrx/entity';
 import { Task } from '../../tasks/task.model';
+import { isProjectPlanningTask } from '../../tasks/task-planning-scope.util';
 import { TODAY_TAG } from '../../tag/tag.const';
 import { resolveDisplayTagIds } from '../../tasks/util/resolve-display-tag-ids.util';
 
@@ -61,9 +62,11 @@ const _filterIdsForProject = (
     if (!t) return false;
     if (t.parentId) {
       const parent = state.entities[t.parentId];
-      return parent ? parent.projectId === workContextId : t.projectId === workContextId;
+      const projectId = parent ? parent.projectId : t.projectId;
+      const taskToCheck = parent ?? t;
+      return projectId === workContextId && isProjectPlanningTask(taskToCheck);
     }
-    return t.projectId === workContextId;
+    return t.projectId === workContextId && isProjectPlanningTask(t);
   });
 
 const _filterIdsForTag = (state: EntityState<Task>, workContextId: string): string[] =>

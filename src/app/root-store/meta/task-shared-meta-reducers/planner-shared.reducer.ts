@@ -4,6 +4,7 @@ import { PlannerActions } from '../../../features/planner/store/planner.actions'
 import { Task } from '../../../features/tasks/task.model';
 import { TODAY_TAG } from '../../../features/tag/tag.const';
 import { unique } from '../../../util/unique';
+import { isProjectPlanningTask } from '../../../features/tasks/task-planning-scope.util';
 import { appStateFeatureKey } from '../../app-state/app-state.reducer';
 import { getDbDateStr } from '../../../util/get-db-date-str';
 import {
@@ -170,12 +171,16 @@ const handleTransferTask = (
   return state;
 };
 
-const handlePlanTaskForDay = (
+export const handlePlanTaskForDay = (
   state: RootState,
   task: Task,
   day: string,
   isAddToTop: boolean,
 ): RootState => {
+  if (isProjectPlanningTask(task)) {
+    return state;
+  }
+
   const todayStr = state[appStateFeatureKey]?.todayStr ?? getDbDateStr();
   const todayTag = getTag(state, TODAY_TAG.id);
   const currentTask = state[TASK_FEATURE_NAME].entities[task.id] as Task;

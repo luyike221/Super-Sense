@@ -80,7 +80,10 @@
     }
   </div>
 
-  <add-task-inline [planForDay]="day.dayDate"></add-task-inline>
+  <add-task-inline
+      [planForDay]="day.dayDate"
+      [additionalFields]="additionalTaskFields"
+    ></add-task-inline>
 </div>
 
 <div

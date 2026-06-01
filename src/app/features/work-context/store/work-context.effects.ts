@@ -17,6 +17,7 @@ import { loadAllData } from '../../../root-store/meta/load-all-data.action';
 import { Store } from '@ngrx/store';
 import { selectActiveContextTypeAndId } from './work-context.selectors';
 import { Log } from '../../../core/log';
+import { isGlobalSpecialPlanningRoute } from '../../tasks/task-planning-scope.util';
 
 @Injectable()
 export class WorkContextEffects {
@@ -55,12 +56,7 @@ export class WorkContextEffects {
       // Prevent dispatching setActiveWorkContext during sync - startWith() emits
       // immediately on subscription which could interfere with sync state hydration
       skipWhileApplyingRemoteOps(),
-      filter(
-        (url) =>
-          !!url.match(/(schedule)$/) ||
-          !!url.match(/(planner)$/) ||
-          !!url.match(/(boards)$/),
-      ),
+      filter((url) => isGlobalSpecialPlanningRoute(url)),
       withLatestFrom(this._workContextService.activeWorkContextTypeAndId$),
       filter(
         ([, currentContext]) =>

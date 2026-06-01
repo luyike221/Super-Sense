@@ -90,6 +90,8 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
   workStartEnd = input<{ workStartRow: number; workEndRow: number } | null>(null);
   currentTimeRow = input<number | null>(null);
   todayDateStr = input<string | undefined>(undefined);
+  /** 非空时：该 Schedule 实例处于项目内规划沙箱模式 */
+  projectPlanningProjectId = input<string | null>(null);
   isCtrlPressed = signal<boolean>(false);
   isTaskDragActive = input<boolean>(false);
   scheduleRowHeightPx = signal<number>(readStoredScheduleRowHeight());
@@ -269,6 +271,7 @@ export class ScheduleWeekComponent implements OnInit, AfterViewInit, OnDestroy {
   private _resizeObserver?: MutationObserver;
 
   ngOnInit(): void {
+    this._service.setProjectPlanningProjectId(this.projectPlanningProjectId() ?? null);
     const workStartEnd = this.workStartEnd();
     // Position the "end of day" planning area based on work hours config,
     // or default to noon if not specified.

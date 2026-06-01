@@ -31,6 +31,10 @@ import { Tag } from '../tag/tag.model';
 import { DEFAULT_TAG_COLOR } from './work-context.const';
 import { TagService } from '../tag/tag.service';
 import { ArchiveTask, Task, TaskWithSubTasks } from '../tasks/task.model';
+import {
+  isGlobalExecutionTask,
+  isProjectPlanningTask,
+} from '../tasks/task-planning-scope.util';
 import { hasTasksToWorkOn, mapEstimateRemainingFromTasks } from './work-context.util';
 import {
   flattenTasks,
@@ -280,14 +284,18 @@ export class WorkContextService {
     shareReplay(1),
   );
 
-  mainListTasks$: Observable<TaskWithSubTasks[]> = this.mainListTaskIds$.pipe(
-    // tap((taskIds: string[]) => Log.log('[WorkContext] Today task IDs:', taskIds)),
-    switchMap((taskIds: string[]) => this._getTasksByIds$(taskIds)),
-    // TODO find out why this is triggered so often
-    // tap((tasks: TaskWithSubTasks[]) =>
-    //   Log.log('[WorkContext] Today tasks loaded:', tasks.length, 'tasks'),
-    // ),
-    // map(to => to.filter(t => !!t)),
+  mainListTasks$: Observable<TaskWithSubTasks[]> = combineLatest([
+    this.mainListTaskIds$,
+    this.activeWorkContextTypeAndId$,
+  ]).pipe(
+    switchMap(([taskIds, ctx]) => this._getTasksByIds$(taskIds).pipe(
+      map((tasks) => {
+        if (ctx.activeType === WorkContextType.PROJECT) {
+          return tasks.filter((t) => t && isProjectPlanningTask(t));
+        }
+        return tasks.filter((t) => t && isGlobalExecutionTask(t));
+      }),
+    )),
     shareReplay(1),
   );
 
@@ -318,8 +326,20 @@ export class WorkContextService {
     selectDoneBacklogTaskIdsForActiveContext,
   );
 
-  backlogTasks$: Observable<TaskWithSubTasks[]> = this.backlogTaskIds$.pipe(
-    switchMap((ids) => this._getTasksByIds$(ids)),
+  backlogTasks$: Observable<TaskWithSubTasks[]> = combineLatest([
+    this.backlogTaskIds$,
+    this.activeWorkContextTypeAndId$,
+  ]).pipe(
+    switchMap(([ids, ctx]) =>
+      this._getTasksByIds$(ids).pipe(
+        map((tasks) => {
+          if (ctx.activeType === WorkContextType.PROJECT) {
+            return tasks.filter((t) => t && isProjectPlanningTask(t));
+          }
+          return tasks.filter((t) => t && isGlobalExecutionTask(t));
+        }),
+      ),
+    ),
   );
 
   allTasksForCurrentContext$: Observable<TaskWithSubTasks[]> = combineLatest([

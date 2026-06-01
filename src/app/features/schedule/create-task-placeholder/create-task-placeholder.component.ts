@@ -17,8 +17,10 @@ import {
 import { MatIcon } from '@angular/material/icon';
 import { TaskService } from '../../tasks/task.service';
 import { Task } from '../../tasks/task.model';
+import { TaskPlanningScope } from '../../tasks/task-planning-scope.model';
 import { LocaleDatePipe } from 'src/app/ui/pipes/locale-date.pipe';
 import { PlannerActions } from '../../planner/store/planner.actions';
+import { ProjectPlanningActions } from '../../project-planning/store/project-planning.actions';
 import { Store } from '@ngrx/store';
 import { getDbDateStr } from '../../../util/get-db-date-str';
 import { ShortTimeHtmlPipe } from '../../../ui/pipes/short-time-html.pipe';
@@ -46,6 +48,8 @@ export class CreateTaskPlaceholderComponent implements OnDestroy {
   isEditMode = input.required<boolean>();
   time = input<string>();
   date = input<string>();
+  /** 项目内规划沙箱：创建的任务归属该项目且不参与全局计划 */
+  projectPlanningProjectId = input<string | null>(null);
 
   // Task selection state
   selectedTask = signal<Task | null>(null);
@@ -234,28 +238,43 @@ export class CreateTaskPlaceholderComponent implements OnDestroy {
   }
 
   private async createNewTask(title: string): Promise<void> {
+    const projectId = this.projectPlanningProjectId();
     try {
       if (this.isForDayMode()) {
-        // Plan task for day (no specific time)
         const id = this._taskService.add(title, false, {
           timeEstimate: 30 * 60 * 1000,
+          ...(projectId
+            ? { projectId, planningScope: TaskPlanningScope.Project }
+            : {}),
         });
         const task = await this._taskService.getByIdOnce$(id).toPromise();
         if (!task) {
           throw new Error(`Failed to retrieve task after creation. Task ID: ${id}`);
         }
-        this._store.dispatch(
-          PlannerActions.planTaskForDay({
-            task: task,
-            day: getDbDateStr(this.due()),
-          }),
-        );
+        if (projectId) {
+          this._store.dispatch(
+            ProjectPlanningActions.planTaskForDay({
+              task,
+              projectId,
+              day: getDbDateStr(this.due()),
+            }),
+          );
+        } else {
+          this._store.dispatch(
+            PlannerActions.planTaskForDay({
+              task,
+              day: getDbDateStr(this.due()),
+            }),
+          );
+        }
       } else {
-        // Schedule task with specific time
         this._taskService.addAndSchedule(
           title,
           {
             timeEstimate: 30 * 60 * 1000,
+            ...(projectId
+              ? { projectId, planningScope: TaskPlanningScope.Project }
+              : {}),
           },
           this.due(),
           this._globalConfigService.cfg()?.reminder.defaultTaskRemindOption ??
@@ -272,14 +291,24 @@ export class CreateTaskPlaceholderComponent implements OnDestroy {
   }
 
   private async scheduleExistingTask(task: Task): Promise<void> {
+    const projectId = this.projectPlanningProjectId();
     if (this.isForDayMode()) {
-      // Plan existing task for day
-      this._store.dispatch(
-        PlannerActions.planTaskForDay({
-          task: task,
-          day: getDbDateStr(this.due()),
-        }),
-      );
+      if (projectId) {
+        this._store.dispatch(
+          ProjectPlanningActions.planTaskForDay({
+            task,
+            projectId,
+            day: getDbDateStr(this.due()),
+          }),
+        );
+      } else {
+        this._store.dispatch(
+          PlannerActions.planTaskForDay({
+            task: task,
+            day: getDbDateStr(this.due()),
+          }),
+        );
+      }
     } else {
       // Schedule existing task with specific time
       this._taskService.scheduleTask(

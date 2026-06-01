@@ -2,6 +2,8 @@ import { CdkDragMove, CdkDragRelease, CdkDragStart } from '@angular/cdk/drag-dro
 import { inject, Injectable, Signal, signal } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { PlannerActions } from '../../planner/store/planner.actions';
+import { ProjectPlanningActions } from '../../project-planning/store/project-planning.actions';
+import { TaskPlanningScope } from '../../tasks/task-planning-scope.model';
 import { TaskSharedActions } from '../../../root-store/meta/task-shared.actions';
 import {
   FH,
@@ -38,6 +40,38 @@ export class ScheduleWeekDragService {
 
   private readonly _isShiftMode = signal(false);
   readonly isShiftMode: Signal<boolean> = this._isShiftMode.asReadonly();
+
+  private readonly _projectPlanningProjectId = signal<string | null>(null);
+
+  setProjectPlanningProjectId(projectId: string | null): void {
+    this._projectPlanningProjectId.set(projectId);
+  }
+
+  private _dispatchPlanTaskForDay(
+    task: TaskCopy,
+    day: string,
+    isAddToTop: boolean,
+  ): void {
+    const projectId = this._projectPlanningProjectId();
+    if (projectId) {
+      this._store.dispatch(
+        ProjectPlanningActions.planTaskForDay({
+          task: { ...task, planningScope: TaskPlanningScope.Project, projectId },
+          projectId,
+          day,
+          isAddToTop,
+        }),
+      );
+      return;
+    }
+    this._store.dispatch(
+      PlannerActions.planTaskForDay({
+        task,
+        day,
+        isAddToTop,
+      }),
+    );
+  }
 
   private readonly _dragPreviewContext = signal<DragPreviewContext>(null);
   readonly dragPreviewContext: Signal<DragPreviewContext> =
@@ -750,13 +784,7 @@ export class ScheduleWeekDragService {
     }
 
     if (this.isShiftMode()) {
-      this._store.dispatch(
-        PlannerActions.planTaskForDay({
-          task,
-          day: targetDay,
-          isAddToTop: !isMoveToEndOfDay,
-        }),
-      );
+      this._dispatchPlanTaskForDay(task, targetDay, !isMoveToEndOfDay);
       return true;
     }
 
@@ -770,13 +798,7 @@ export class ScheduleWeekDragService {
       return true;
     }
 
-    this._store.dispatch(
-      PlannerActions.planTaskForDay({
-        task,
-        day: targetDay,
-        isAddToTop: !isMoveToEndOfDay,
-      }),
-    );
+    this._dispatchPlanTaskForDay(task, targetDay, !isMoveToEndOfDay);
     return true;
   }
 

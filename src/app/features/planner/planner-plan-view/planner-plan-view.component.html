@@ -1,18 +1,33 @@
 <div class="days">
-  @let overdue = overdue$ | async;
-  @let overdueDeadlines = overdueDeadlines$ | async;
-  @if (overdue?.length || overdueDeadlines?.length) {
-    <planner-day-overdue
-      [overdueTasks]="overdue"
-      [overdueDeadlineTasks]="overdueDeadlines"
-    ></planner-day-overdue>
-  }
-  @for (day of days$ | async; track day.dayDate) {
-    <planner-day [day]="day"></planner-day>
-  }
-  @if (isLoadingMore$ | async) {
-    <div class="loading-more">
-      <mat-spinner diameter="40"></mat-spinner>
-    </div>
+  @let dayData = days();
+  @if (dayData) {
+    <!-- 项目内 planner：使用传入的过滤数据，不显示逾期行 -->
+    @for (day of dayData; track day.dayDate) {
+      <planner-day
+      [day]="day"
+      [additionalTaskFields]="additionalTaskFields()"
+    ></planner-day>
+    }
+  } @else {
+    <!-- 全局 planner：使用 service 数据 -->
+    @let overdue = overdue$ | async;
+    @let overdueDeadlines = overdueDeadlines$ | async;
+    @if (overdue?.length || overdueDeadlines?.length) {
+      <planner-day-overdue
+        [overdueTasks]="overdue"
+        [overdueDeadlineTasks]="overdueDeadlines"
+      ></planner-day-overdue>
+    }
+    @for (day of days$ | async; track day.dayDate) {
+      <planner-day
+      [day]="day"
+      [additionalTaskFields]="additionalTaskFields()"
+    ></planner-day>
+    }
+    @if (isLoadingMore$ | async) {
+      <div class="loading-more">
+        <mat-spinner diameter="40"></mat-spinner>
+      </div>
+    }
   }
 </div>

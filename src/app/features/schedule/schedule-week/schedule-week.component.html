@@ -147,6 +147,7 @@
       [isEditMode]="isCreateTaskActive()"
       [time]="newTaskPlaceholder.time"
       [date]="newTaskPlaceholder.date"
+      [projectPlanningProjectId]="projectPlanningProjectId()"
       (editEnd)="isCreateTaskActive.set(false); this.newTaskPlaceholder.set(null)"
       [style]="newTaskPlaceholder.style"
       [style.opacity]="isCtrlPressed() ? 1 : null"

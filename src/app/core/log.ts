@@ -1,3 +1,6 @@
+import { relayDevLogToTerminal } from './dev-log-relay';
+import { serializeLogArgsForRelay } from './log-relay-serialize';
+
 // IMPORTANT: Log history is exportable and often shared in bug reports.
 // Never pass user-generated content (task titles, notes, project names, etc.)
 // to Log methods — use IDs and counts instead.
@@ -159,6 +162,14 @@ export class Log {
     if (this.logHistory.length > this.maxHistorySize) {
       this.logHistory = this.logHistory.slice(-this.maxHistorySize);
     }
+
+    relayDevLogToTerminal({
+      time: entry.time,
+      lvl: entry.lvl,
+      ctx: entry.ctx,
+      msg: entry.msg,
+      detail: serializeLogArgsForRelay(args),
+    });
   }
 
   static critical(...args: unknown[]): void {

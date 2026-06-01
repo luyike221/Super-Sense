@@ -4,6 +4,7 @@ import {
   WorkContextCommon,
 } from '../work-context/work-context.model';
 import { EntityState } from '@ngrx/entity';
+import { LocalPlannerDays } from '../tasks/task-planning-scope.model';
 // Import the unified Project type from plugin-api
 import { Project as PluginProject } from '@super-productivity/plugin-api';
 
@@ -18,6 +19,8 @@ export interface ProjectBasicCfg {
   taskIds: string[];
   backlogTaskIds: string[];
   noteIds: string[];
+  /** 项目内规划表：按日期存储任务 ID 顺序（与全局 plannerState.days 独立） */
+  localPlannerDays?: LocalPlannerDays;
 }
 
 // Omit conflicting properties from PluginProject when extending

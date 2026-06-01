@@ -230,6 +230,27 @@ describe('WorkContextEffects', () => {
       }, 50);
     });
 
+    it('should NOT switch for project nested planner/schedule routes', (done) => {
+      workContextServiceMock.activeWorkContextTypeAndId$.next({
+        activeType: WorkContextType.PROJECT,
+        activeId: 'project-1',
+      });
+
+      let emitted = false;
+      effects.switchToTodayContextOnSpecialRoutes$.subscribe(() => {
+        emitted = true;
+      });
+
+      routerEventsSpy.next(
+        new NavigationEnd(1, '/project/project-1/planner', '/project/project-1/planner'),
+      );
+
+      setTimeout(() => {
+        expect(emitted).toBe(false);
+        done();
+      }, 50);
+    });
+
     it('should NOT switch for non-special routes', (done) => {
       workContextServiceMock.activeWorkContextTypeAndId$.next({
         activeType: WorkContextType.PROJECT,

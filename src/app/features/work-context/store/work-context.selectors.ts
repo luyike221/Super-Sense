@@ -13,12 +13,14 @@ import {
   selectTaskFeatureState,
 } from '../../tasks/store/task.selectors';
 import { Task, TaskWithDueTime, TaskWithSubTasks } from '../../tasks/task.model';
+import { TaskPlanningScope } from '../../tasks/task-planning-scope.model';
 import { devError } from '../../../util/dev-error';
 import { selectProjectFeatureState } from '../../project/store/project.selectors';
 import { selectNoteTodayOrder } from '../../note/store/note.reducer';
 import { TODAY_TAG } from '../../tag/tag.const';
 import { Log } from '../../../core/log';
 import { isTodayWithOffset } from '../../../util/is-today.util';
+import { isGlobalExecutionTask } from '../../tasks/task-planning-scope.util';
 import { Tag } from '../../tag/tag.model';
 import {
   selectStartOfNextDayDiffMs,
@@ -47,6 +49,7 @@ const computeOrderedTaskIdsForToday = (
         dueDay?: string | null;
         dueWithTime?: number | null;
         parentId?: string | null;
+        planningScope?: TaskPlanningScope;
       }
     | undefined
   >,
@@ -64,6 +67,9 @@ const computeOrderedTaskIdsForToday = (
   const tasksForToday: string[] = [];
   for (const taskId of Object.keys(taskEntities)) {
     const task = taskEntities[taskId];
+    if (task && !isGlobalExecutionTask(task)) {
+      continue;
+    }
     if (task) {
       // Check dueWithTime first (takes priority - mutual exclusivity)
       if (task.dueWithTime) {
@@ -364,7 +370,7 @@ export const selectTimelineTasks = createSelector(
   } => {
     const allPlannedTasks: TaskWithDueTime[] = [];
     activeTaskMap.forEach((t) => {
-      if (!t.isDone && t.dueWithTime) {
+      if (!t.isDone && t.dueWithTime && isGlobalExecutionTask(t)) {
         allPlannedTasks.push(t as TaskWithDueTime);
       }
     });
@@ -385,7 +391,7 @@ export const selectTimelineTasks = createSelector(
             subTasks: taskIdsToTasks(t.subTaskIds),
           }),
         )
-        .filter((t) => !t.isDone && !allPlannedIdSet.has(t.id)),
+        .filter((t) => !t.isDone && !allPlannedIdSet.has(t.id) && isGlobalExecutionTask(t)),
     };
   },
 );

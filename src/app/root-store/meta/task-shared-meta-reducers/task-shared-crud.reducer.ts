@@ -42,6 +42,8 @@ import {
   updateTags,
 } from './task-shared-helpers';
 import { plannerFeatureKey } from '../../../features/planner/store/planner.reducer';
+import { isProjectPlanningTask } from '../../../features/tasks/task-planning-scope.util';
+import { addProjectLocalPlannerTaskOnAdd } from './project-planning-shared.reducer';
 
 // =============================================================================
 // ACTION HANDLERS
@@ -57,7 +59,8 @@ const handleAddTask = (
 
   // Determine if task should be added to Today tag
   const todayStr = state[appStateFeatureKey]?.todayStr ?? getDbDateStr();
-  const shouldAddToToday = task.dueDay === todayStr;
+  const isProjectPlanning = isProjectPlanningTask(task);
+  const shouldAddToToday = !isProjectPlanning && task.dueDay === todayStr;
 
   // Add task to task state
   // IMPORTANT: TODAY_TAG should NEVER be in task.tagIds (virtual tag pattern)
@@ -115,8 +118,8 @@ const handleAddTask = (
 
   updatedState = updateTags(updatedState, tagUpdates);
 
-  // Update planner days if task has a future dueDay
-  if (task.dueDay && task.dueDay !== todayStr) {
+  // Update global planner days if task has a future dueDay（项目沙箱任务跳过）
+  if (!isProjectPlanning && task.dueDay && task.dueDay !== todayStr) {
     const plannerState = updatedState[plannerFeatureKey as keyof RootState] as any;
     const daysCopy = { ...plannerState.days };
     const existingTaskIds = daysCopy[task.dueDay] || [];
@@ -132,6 +135,23 @@ const handleAddTask = (
         days: daysCopy,
       },
     };
+  }
+
+  // 项目沙箱：写入 project.localPlannerDays
+  if (
+    isProjectPlanning &&
+    task.dueDay &&
+    task.projectId &&
+    !task.parentId &&
+    state[PROJECT_FEATURE_NAME].entities[task.projectId]
+  ) {
+    updatedState = addProjectLocalPlannerTaskOnAdd(
+      updatedState,
+      task.projectId,
+      task.id,
+      task.dueDay,
+      isAddToBottom,
+    );
   }
 
   return updatedState;

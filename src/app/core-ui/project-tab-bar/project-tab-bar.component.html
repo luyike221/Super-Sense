@@ -1,0 +1,20 @@
+<nav
+  mat-tab-nav-bar
+  [tabPanel]="tabPanel"
+  class="project-tab-bar"
+>
+  @for (tab of tabs; track tab.route) {
+    <a
+      mat-tab-link
+      [routerLink]="'./' + tab.route"
+      routerLinkActive
+      #rla="routerLinkActive"
+      [active]="rla.isActive"
+      class="tab-link"
+    >
+      <mat-icon class="tab-icon">{{ tab.icon }}</mat-icon>
+      <span class="tab-label">{{ tab.label | translate }}</span>
+    </a>
+  }
+</nav>
+<mat-tab-nav-panel #tabPanel></mat-tab-nav-panel>

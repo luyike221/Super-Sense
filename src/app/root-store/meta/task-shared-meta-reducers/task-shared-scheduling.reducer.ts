@@ -23,6 +23,7 @@ import {
   updateTags,
 } from './task-shared-helpers';
 import { filterOutId } from '../../../util/filter-out-id';
+import { isProjectPlanningTask } from '../../../features/tasks/task-planning-scope.util';
 
 // =============================================================================
 // ACTION HANDLERS
@@ -56,6 +57,7 @@ const handleScheduleTaskWithTime = (
     startOfNextDayDiffMs,
   );
   const isCurrentlyInToday = todayTag.taskIds.includes(task.id);
+  const isProjectPlanning = isProjectPlanningTask(currentTask);
 
   // If task is already correctly scheduled, don't change state (unless backlog move requested)
   if (
@@ -103,8 +105,8 @@ const handleScheduleTaskWithTime = (
     }
   }
 
-  // No tag change needed
-  if (isScheduledForToday === isCurrentlyInToday) {
+  // 项目沙箱任务不参与 Today 排序
+  if (isProjectPlanning || isScheduledForToday === isCurrentlyInToday) {
     return updatedState;
   }
 
