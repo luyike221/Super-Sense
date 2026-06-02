@@ -79,6 +79,7 @@ import { setKeyboardLayoutService } from './util/check-key-combo';
 import { OnboardingPresetSelectionComponent } from './features/onboarding/onboarding-preset-selection.component';
 import { OnboardingHintComponent } from './features/onboarding/onboarding-hint.component';
 import { TaskAgentFloatComponent } from './features/tasks/task-agent/task-agent-float.component';
+import { TaskAgentUiService } from './features/tasks/task-agent/task-agent-ui.service';
 import { OnboardingHintService } from './features/onboarding/onboarding-hint.service';
 import { MaterialIconsLoaderService } from './ui/material-icons-loader.service';
 import { BrowserTitleService } from './core/browser-title/browser-title.service';
@@ -171,6 +172,7 @@ export class AppComponent implements OnDestroy, AfterViewInit {
   private _syncTriggerService = inject(SyncTriggerService);
   readonly workContextService = inject(WorkContextService);
   readonly layoutService = inject(LayoutService);
+  readonly taskAgentUi = inject(TaskAgentUiService);
   readonly globalThemeService = inject(GlobalThemeService);
   readonly _store = inject(Store);
   private _sectionService = inject(SectionService);

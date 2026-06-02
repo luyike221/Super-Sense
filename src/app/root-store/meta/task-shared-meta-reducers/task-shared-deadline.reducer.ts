@@ -13,6 +13,7 @@ import { getTag, updateTags, removeTaskFromPlannerDays } from './task-shared-hel
 import { unique } from '../../../util/unique';
 import { getDeadlineAutoPlanDecision } from '../../../features/tasks/util/get-deadline-auto-plan-fields';
 import type { DeadlineAutoPlanContext } from '../../../features/tasks/util/get-deadline-auto-plan-fields';
+import { appStateFeatureKey } from '../../app-state/app-state.reducer';
 
 // =============================================================================
 // ACTION HANDLERS
@@ -207,6 +208,17 @@ const createActionHandlers = (state: RootState, action: Action): ActionHandlerMa
       );
     }
     return state;
+  },
+  [TaskSharedActions.addTasks.type]: () => {
+    const { tasks } = action as ReturnType<typeof TaskSharedActions.addTasks>;
+    const appState = state[appStateFeatureKey];
+    const context = getAutoPlanContext(appState?.todayStr, appState?.startOfNextDayDiffMs);
+    return tasks.reduce((currentState, task) => {
+      if (!task.deadlineDay && task.deadlineWithTime === undefined) {
+        return currentState;
+      }
+      return autoPlanTaskDueToDeadline(currentState, task.id, context);
+    }, state);
   },
   [TaskSharedActions.setDeadline.type]: () => {
     const {

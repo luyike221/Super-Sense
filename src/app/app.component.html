@@ -37,6 +37,7 @@
     class="app-container"
     [class.has-mobile-bottom-nav]="isShowMobileButtonNav()"
     [class.has-vertical-action-bar]="isVerticalActionBar()"
+    [class.task-agent-open]="taskAgentUi.isPanelOpen()"
     [class.app-entrance]="isAppEntrance()"
     [dir]="isRTL ? 'rtl' : 'ltr'"
   >
@@ -68,6 +69,10 @@
       <global-progress-bar></global-progress-bar>
     </main>
 
+    @if (!layoutService.isShowAddTaskBar() && !isShowFocusOverlay()) {
+      <task-agent-float [hasMobileBottomNav]="isShowMobileButtonNav()"></task-agent-float>
+    }
+
     <!-- Mobile Bottom Navigation -->
     @if (isShowMobileButtonNav()) {
       <mobile-bottom-nav
@@ -87,10 +92,6 @@
 
 @if (onboardingHintService.currentStep()) {
   <onboarding-hint></onboarding-hint>
-}
-
-@if (!layoutService.isShowAddTaskBar() && !isShowFocusOverlay()) {
-  <task-agent-float [hasMobileBottomNav]="isShowMobileButtonNav()"></task-agent-float>
 }
 
 <!-- Background context menu -->

@@ -35,6 +35,24 @@ export const TaskSharedActions = createActionGroup({
       } satisfies PersistentActionMeta,
     }),
 
+    /** 批量创建任务（一次用户意图 = 一条 op） */
+    addTasks: (taskProps: {
+      tasks: Task[];
+      workContextId: string;
+      workContextType: WorkContextType;
+      isAddToBacklog: boolean;
+      isAddToBottom: boolean;
+    }) => ({
+      ...taskProps,
+      meta: {
+        isPersistent: true,
+        entityType: 'TASK',
+        entityIds: taskProps.tasks.map((t) => t.id),
+        opType: OpType.Create,
+        isBulk: true,
+      } satisfies PersistentActionMeta,
+    }),
+
     convertToMainTask: (taskProps: {
       task: Task;
       parentTagIds: string[];

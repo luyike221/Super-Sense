@@ -424,6 +424,28 @@ export class TaskService {
     return task && task.id;
   }
 
+  /** 批量创建任务（单次 dispatch，一条 sync op） */
+  addMultipleTasks(tasks: Task[]): void {
+    if (tasks.length === 0) {
+      return;
+    }
+    const workContextId = this._workContextService.activeWorkContextId as string;
+    const workContextType = this._workContextService
+      .activeWorkContextType as WorkContextType;
+
+    TaskLog.log('addMultipleTasks', { count: tasks.length });
+
+    this._store.dispatch(
+      TaskSharedActions.addTasks({
+        tasks,
+        workContextId,
+        workContextType,
+        isAddToBacklog: false,
+        isAddToBottom: false,
+      }),
+    );
+  }
+
   async addAndSchedule(
     title: string | null,
     additional: Partial<Task> = {},

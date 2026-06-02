@@ -157,6 +157,19 @@ const handleAddTask = (
   return updatedState;
 };
 
+const handleAddTasks = (
+  state: RootState,
+  tasks: Task[],
+  isAddToBottom: boolean,
+  isAddToBacklog: boolean,
+): RootState => {
+  return tasks.reduce(
+    (currentState, task) =>
+      handleAddTask(currentState, task as TaskWithTags, isAddToBottom, isAddToBacklog),
+    state,
+  );
+};
+
 const handleConvertToMainTask = (
   state: RootState,
   task: Task,
@@ -737,6 +750,12 @@ const createActionHandlers = (state: RootState, action: Action): ActionHandlerMa
       typeof TaskSharedActions.addTask
     >;
     return handleAddTask(state, task, isAddToBottom, isAddToBacklog);
+  },
+  [TaskSharedActions.addTasks.type]: () => {
+    const { tasks, isAddToBottom, isAddToBacklog } = action as ReturnType<
+      typeof TaskSharedActions.addTasks
+    >;
+    return handleAddTasks(state, tasks, isAddToBottom, isAddToBacklog);
   },
   [TaskSharedActions.convertToMainTask.type]: () => {
     const { task, parentTagIds, isPlanForToday } = action as ReturnType<

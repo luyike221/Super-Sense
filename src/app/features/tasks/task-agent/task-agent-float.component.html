@@ -1,14 +1,39 @@
-<div class="float-root">
-  @if (isPanelOpen()) {
-    <section
-      class="panel"
-      role="dialog"
-      [attr.aria-label]="T.F.TASK.TASK_AGENT.TITLE | translate"
-      (click)="$event.stopPropagation()"
-      @panelIn
-    >
-      <header class="panel-header">
-        <span class="panel-title">{{ T.F.TASK.TASK_AGENT.TITLE | translate }}</span>
+@if (!isPanelOpen()) {
+  <button
+    type="button"
+    class="fab"
+    (click)="togglePanel()"
+    [matTooltip]="T.F.TASK.TASK_AGENT.FAB_TOOLTIP | translate"
+    matTooltipPosition="left"
+    [attr.aria-expanded]="false"
+    [attr.aria-label]="T.F.TASK.TASK_AGENT.FAB_TOOLTIP | translate"
+  >
+    <mat-icon>auto_awesome</mat-icon>
+  </button>
+} @else {
+  <aside
+    class="sidebar"
+    role="complementary"
+    [attr.aria-label]="T.F.TASK.TASK_AGENT.TITLE | translate"
+    @panelIn
+  >
+    <header class="sidebar-header">
+      <div class="sidebar-brand">
+        <mat-icon class="brand-icon">auto_awesome</mat-icon>
+        <span class="sidebar-title">{{ T.F.TASK.TASK_AGENT.TITLE | translate }}</span>
+      </div>
+      <div class="sidebar-header-actions">
+        @if (messages().length > 0) {
+          <button
+            type="button"
+            class="icon-btn"
+            (click)="clearConversation()"
+            [attr.aria-label]="T.F.TASK.TASK_AGENT.CLEAR_CHAT | translate"
+            [matTooltip]="T.F.TASK.TASK_AGENT.CLEAR_CHAT | translate"
+          >
+            <mat-icon>restart_alt</mat-icon>
+          </button>
+        }
         <button
           type="button"
           class="icon-btn"
@@ -17,110 +42,293 @@
         >
           <mat-icon>close</mat-icon>
         </button>
-      </header>
+      </div>
+    </header>
 
-      <textarea
-        #inputEl
-        class="panel-input"
-        [(ngModel)]="agentInput"
-        [placeholder]="T.F.TASK.TASK_AGENT.PLACEHOLDER | translate"
-        [disabled]="isProcessing()"
-        rows="3"
-        spellcheck="false"
-        (keydown)="onInputKeydown($event)"
-      ></textarea>
-
-      @if (error()) {
-        <p class="panel-error">{{ error() }}</p>
+    <div
+      #chatScrollEl
+      class="sidebar-body"
+    >
+      @if (messages().length === 0 && !pendingAction()) {
+        <div class="empty-state">
+          <p class="empty-greeting">{{ T.F.TASK.TASK_AGENT.GREETING | translate }}</p>
+          <p class="empty-hint">{{ T.F.TASK.TASK_AGENT.EMPTY_HINT | translate }}</p>
+          <div class="quick-prompts">
+            @for (promptKey of quickPromptKeys; track promptKey) {
+              <button
+                type="button"
+                class="quick-prompt-btn"
+                (click)="sendQuickPrompt(promptKey)"
+                [disabled]="isProcessing()"
+              >
+                {{ promptKey | translate }}
+              </button>
+            }
+          </div>
+        </div>
       }
 
-      @if (preview(); as p) {
-        <div class="preview">
-          <span class="preview-chip">
-            <span class="preview-label">{{ T.F.TASK.TASK_AGENT.PREVIEW_TITLE | translate }}</span>
-            {{ p.title }}
-          </span>
-          @if (p.startTime) {
-            <span class="preview-chip">
-              <span class="preview-label">{{ T.F.TASK.TASK_AGENT.PREVIEW_TIME | translate }}</span>
-              {{ p.startTime }}
-            </span>
-          }
-          @if (p.estimateLabel) {
-            <span class="preview-chip">
-              <span class="preview-label">{{
-                T.F.TASK.TASK_AGENT.PREVIEW_ESTIMATE | translate
-              }}</span>
-              {{ p.estimateLabel }}
-            </span>
-          }
-          @if (p.repeatLabel) {
-            <span class="preview-chip">
-              <span class="preview-label">{{ T.F.TASK.TASK_AGENT.PREVIEW_REPEAT | translate }}</span>
-              {{ p.repeatLabel }}
-            </span>
-          }
-          @if (p.priorityLabel) {
-            <span class="preview-chip">
-              <span class="preview-label">{{
-                T.F.TASK.TASK_AGENT.PREVIEW_PRIORITY | translate
-              }}</span>
-              {{ p.priorityLabel }}
-            </span>
-          }
-          @if (p.projectId) {
-            <span class="preview-chip">
-              <span class="preview-label">{{
-                T.F.TASK.TASK_AGENT.PREVIEW_PROJECT | translate
-              }}</span>
-              {{ p.projectId }}
-            </span>
-          }
-          @if (p.dueDay) {
-            <span class="preview-chip">
-              <span class="preview-label">{{ T.F.TASK.TASK_AGENT.PREVIEW_DUE | translate }}</span>
-              {{ p.dueDay }}
-            </span>
+      @if (messages().length > 0) {
+        <div
+          class="chat-log"
+          role="log"
+          aria-live="polite"
+        >
+          @for (msg of messages(); track msg.id) {
+            <div
+              class="chat-row"
+              [class.is-user]="msg.role === 'user'"
+              [class.is-assistant]="msg.role === 'assistant'"
+            >
+              @if (msg.role === 'assistant') {
+                <mat-icon class="chat-avatar">auto_awesome</mat-icon>
+              }
+              <div class="chat-bubble">{{ msg.content }}</div>
+            </div>
           }
         </div>
       }
 
-      <div class="panel-actions">
-        @if (preview()) {
+      @if (pendingAction(); as pending) {
+        <div class="pending-card">
+          <p class="pending-title">{{ pendingActionLabel(pending) }}</p>
+          <p class="pending-summary">{{ pending.summary }}</p>
+
+          @if (hasSelectablePending()) {
+            <div class="selection-toolbar">
+              <span class="selection-count">{{
+                T.F.TASK.TASK_AGENT.INCLUDED_COUNT
+                  | translate: { count: includedSelectionCount() }
+              }}</span>
+              <button
+                type="button"
+                class="link-btn"
+                (click)="selectAllPendingItems()"
+              >
+                {{ T.F.TASK.TASK_AGENT.SELECT_ALL | translate }}
+              </button>
+              <button
+                type="button"
+                class="link-btn"
+                (click)="deselectAllPendingItems()"
+              >
+                {{ T.F.TASK.TASK_AGENT.DESELECT_ALL | translate }}
+              </button>
+            </div>
+          }
+
+          @if (taskListPreview(); as list) {
+            <ul class="pending-task-list selectable-list">
+              @for (item of list.previewItems.slice(0, previewListLimit); track item.id) {
+                <li>
+                  <label class="pending-item-label">
+                    <input
+                      type="checkbox"
+                      [checked]="isTaskIncluded(item.id)"
+                      (change)="toggleTaskIncluded(item.id, $any($event.target).checked)"
+                    />
+                    <span class="pending-item-body">
+                      <span class="pending-task-title">{{ item.title }}</span>
+                      @if (item.dueDay) {
+                        <span class="pending-task-meta">{{ item.dueDay }}</span>
+                      }
+                      @if (item.hasIssue) {
+                        <span class="pending-task-issue">{{
+                          T.F.TASK.TASK_AGENT.ISSUE_LINKED | translate
+                        }}</span>
+                      }
+                    </span>
+                  </label>
+                </li>
+              }
+            </ul>
+            @if (list.previewItems.length > previewListLimit) {
+              <p class="pending-more">
+                {{
+                  T.F.TASK.TASK_AGENT.AND_MORE
+                    | translate: { count: list.previewItems.length - previewListLimit }
+                }}
+              </p>
+            }
+            @if (list.issueLinkedCount > 0) {
+              <p class="pending-warn">
+                {{
+                  T.F.TASK.TASK_AGENT.ISSUE_LINKED_COUNT
+                    | translate: { count: list.issueLinkedCount }
+                }}
+              </p>
+            }
+          }
+
+          @if (bulkCreatePreview(); as bulk) {
+            <ul class="pending-task-list selectable-list">
+              @for (
+                item of bulk.previewItems.slice(0, previewListLimit);
+                track $index;
+                let idx = $index
+              ) {
+                <li>
+                  <label class="pending-item-label">
+                    <input
+                      type="checkbox"
+                      [checked]="isBulkItemIncluded(idx)"
+                      (change)="toggleBulkIncluded(idx, $any($event.target).checked)"
+                    />
+                    <span class="pending-item-body">
+                      <span class="pending-task-title">{{ item.title }}</span>
+                      @if (item.dueDay) {
+                        <span class="pending-task-meta">{{ item.dueDay }}</span>
+                      }
+                    </span>
+                  </label>
+                </li>
+              }
+            </ul>
+            @if (bulk.previewItems.length > previewListLimit) {
+              <p class="pending-more">
+                {{
+                  T.F.TASK.TASK_AGENT.AND_MORE
+                    | translate: { count: bulk.previewItems.length - previewListLimit }
+                }}
+              </p>
+            }
+          }
+
+          @if (createPreview(); as p) {
+            <div class="preview">
+              <span class="preview-chip">
+                <span class="preview-label">{{
+                  T.F.TASK.TASK_AGENT.PREVIEW_TITLE | translate
+                }}</span>
+                {{ p.title }}
+              </span>
+              @if (p.startTime) {
+                <span class="preview-chip">
+                  <span class="preview-label">{{
+                    T.F.TASK.TASK_AGENT.PREVIEW_TIME | translate
+                  }}</span>
+                  {{ p.startTime }}
+                </span>
+              }
+              @if (p.estimateLabel) {
+                <span class="preview-chip">
+                  <span class="preview-label">{{
+                    T.F.TASK.TASK_AGENT.PREVIEW_ESTIMATE | translate
+                  }}</span>
+                  {{ p.estimateLabel }}
+                </span>
+              }
+              @if (p.repeatLabel) {
+                <span class="preview-chip">
+                  <span class="preview-label">{{
+                    T.F.TASK.TASK_AGENT.PREVIEW_REPEAT | translate
+                  }}</span>
+                  {{ p.repeatLabel }}
+                </span>
+              }
+              @if (p.priorityLabel) {
+                <span class="preview-chip">
+                  <span class="preview-label">{{
+                    T.F.TASK.TASK_AGENT.PREVIEW_PRIORITY | translate
+                  }}</span>
+                  {{ p.priorityLabel }}
+                </span>
+              }
+              @if (p.projectId) {
+                <span class="preview-chip">
+                  <span class="preview-label">{{
+                    T.F.TASK.TASK_AGENT.PREVIEW_PROJECT | translate
+                  }}</span>
+                  {{ p.projectId }}
+                </span>
+              }
+              @if (p.dueDay) {
+                <span class="preview-chip">
+                  <span class="preview-label">{{
+                    T.F.TASK.TASK_AGENT.PREVIEW_DUE | translate
+                  }}</span>
+                  {{ p.dueDay }}
+                </span>
+              }
+            </div>
+          }
+
+          <div class="pending-actions">
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="cancelPending()"
+              [disabled]="isProcessing()"
+            >
+              {{ T.F.TASK.TASK_AGENT.CANCEL | translate }}
+            </button>
+            @if (pending.type === 'create_task') {
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="applyCreateToAddTaskBar()"
+                [disabled]="isProcessing()"
+              >
+                {{ T.F.TASK.TASK_AGENT.APPLY_TO_BAR | translate }}
+              </button>
+            }
+            <button
+              type="button"
+              class="btn-primary"
+              (click)="confirmPending()"
+              [disabled]="!canConfirmPending()"
+            >
+              {{ confirmPendingLabel(pending) }}
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <footer class="composer-wrap">
+      @if (error()) {
+        <p class="composer-error">{{ error() }}</p>
+      }
+
+      <div class="composer">
+        <textarea
+          #inputEl
+          class="composer-input"
+          [ngModel]="agentInput()"
+          (ngModelChange)="agentInput.set($event)"
+          [placeholder]="T.F.TASK.TASK_AGENT.COMPOSER_PLACEHOLDER | translate"
+          [disabled]="isProcessing()"
+          rows="1"
+          spellcheck="false"
+          (keydown)="onInputKeydown($event)"
+        ></textarea>
+        <div class="composer-bar">
           <button
             type="button"
-            class="btn-primary"
-            (click)="applyToAddTaskBar()"
+            class="composer-icon-btn"
+            (click)="clearConversation()"
+            [disabled]="isProcessing() || messages().length === 0"
+            [attr.aria-label]="T.F.TASK.TASK_AGENT.CLEAR_CHAT | translate"
+            [matTooltip]="T.F.TASK.TASK_AGENT.CLEAR_CHAT | translate"
           >
-            {{ T.F.TASK.TASK_AGENT.ADD_TASK | translate }}
+            <mat-icon>restart_alt</mat-icon>
           </button>
-        }
-        <button
-          type="button"
-          class="btn-secondary"
-          [class.btn-secondary-only]="!preview()"
-          (click)="parseInput()"
-          [disabled]="isProcessing() || !agentInput().trim()"
-        >
-          @if (isProcessing()) {
-            <mat-spinner diameter="18"></mat-spinner>
-          } @else {
-            {{ T.F.TASK.TASK_AGENT.PARSE | translate }}
-          }
-        </button>
+          <span class="composer-spacer"></span>
+          <button
+            type="button"
+            class="composer-send"
+            (click)="sendMessage()"
+            [disabled]="isProcessing() || !agentInput().trim()"
+            [attr.aria-label]="T.F.TASK.TASK_AGENT.SEND | translate"
+          >
+            @if (isProcessing()) {
+              <mat-spinner diameter="18"></mat-spinner>
+            } @else {
+              <mat-icon>arrow_upward</mat-icon>
+            }
+          </button>
+        </div>
       </div>
-    </section>
-  }
-
-  <button
-    type="button"
-    class="fab"
-    (click)="togglePanel()"
-    [matTooltip]="T.F.TASK.TASK_AGENT.FAB_TOOLTIP | translate"
-    matTooltipPosition="left"
-    [attr.aria-expanded]="isPanelOpen()"
-    [attr.aria-label]="T.F.TASK.TASK_AGENT.FAB_TOOLTIP | translate"
-  >
-    <mat-icon>{{ isPanelOpen() ? 'close' : 'auto_awesome' }}</mat-icon>
-  </button>
-</div>
+    </footer>
+  </aside>
+}

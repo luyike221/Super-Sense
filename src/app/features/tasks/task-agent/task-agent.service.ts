@@ -149,6 +149,11 @@ export class TaskAgentService {
   private _model: ChatOpenAI | null = null;
   private _modelKey = '';
 
+  /** 供 Agent orchestrator 使用（tool calling） */
+  getChatModel(): ChatOpenAI {
+    return this._getModel();
+  }
+
   private _getModel(): ChatOpenAI {
     const cfg = this._globalConfigService.cfg()?.taskAgent;
     if (!cfg?.apiKey) {
