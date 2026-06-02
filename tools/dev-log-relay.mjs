@@ -52,6 +52,16 @@ const server = http.createServer((req, res) => {
   res.end();
 });
 
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(
+      `[SP:dev-log-relay] 端口 ${PORT} 已被占用。若已在跑 npm run startFrontend:log，无需再开 relay；否则先结束占用进程或换端口：SP_DEV_LOG_PORT=9880 npm run dev:log-relay`,
+    );
+    process.exit(1);
+  }
+  throw err;
+});
+
 server.listen(PORT, HOST, () => {
   console.log(`[SP:dev-log-relay] http://${HOST}:${PORT}/log (Ctrl+C 退出)`);
 });
